@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Deteksi NPD - 3 Tahap</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      background: linear-gradient(145deg, #ffe6f0, #ffe0d8);
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background-color: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      padding: 2rem;
+      max-width: 700px;
+      width: 100%;
+    }
+
+    h2 {
+      text-align: center;
+      color: #c0392b;
+      margin-bottom: 1.5rem;
+    }
+
+    h3 {
+      color: #c0392b;
+      margin-top: 1.5rem;
+    }
+
+    p {
+      font-size: 16px;
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+
+    .progress-container {
+      width: 100%;
+      background-color: #f1f1f1;
+      border-radius: 10px;
+      margin: 1rem 0;
+    }
+
+    .progress-bar {
+      height: 10px;
+      border-radius: 10px;
+      background-color: #f1948a;
+      width: 0%;
+      transition: width 0.5s;
+    }
+
+    .question-box, .input-box {
+      background-color: #f9f9f9;
+      padding: 1.5rem;
+      border-radius: 12px;
+      border: 2px dashed #f5b7b1;
+      margin-top: 1rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: bold;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.5rem;
+      margin-bottom: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    .answer-buttons {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      background-color: #f1948a;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    button:hover {
+      background-color: #ec7063;
+    }
+
+    button:disabled {
+      background-color: #cccccc;
+      cursor: not-allowed;
+    }
+
+    #result-box {
+      margin-top: 2rem;
+      background-color: #fef9f9;
+      border-left: 5px solid #f5b7b1;
+      padding: 1rem;
+      border-radius: 10px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #question-text {
+      font-weight: bold;
+      font-size: 18px;
+      color: #333;
+      margin-bottom: 1rem;
+    }
+
+    #download-btn {
+      margin-top: 1rem;
+      background-color: #48c9b0;
+    }
+
+    #download-btn:hover {
+      background-color: #1abc9c;
+    }
+
+    .level-indicator {
+      display: flex;
+      justify-content: space-between;
+      margin: 1rem 0;
+    }
+
+    .level-step {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background-color: #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      position: relative;
+    }
+
+    .level-step.active {
+      background-color: #f1948a;
+      color: white;
+    }
+
+    .level-step.completed {
+      background-color: #c0392b;
+      color: white;
+    }
+
+    .level-step::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 100%;
+      width: 30px;
+      height: 2px;
+      background-color: #ddd;
+      z-index: -1;
+    }
+
+    .level-step:last-child::after {
+      display: none;
+    }
+
+    .level-step.completed::after {
+      background-color: #c0392b;
+    }
+
+    .test-info {
+      font-style: italic;
+      color: #666;
+      margin-bottom: 1rem;
+    }
+
+    .result-detail {
+      margin-top: 1rem;
+      padding: 1rem;
+      background-color: #f5f5f5;
+      border-radius: 8px;
+    }
+
+    .result-level {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #c0392b;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>PROGRAM DETEKSI NPD (3 TAHAP)</h2>
+    
+    <div class="level-indicator">
+      <div class="level-step" id="step1">1</div>
+      <div class="level-step" id="step2">2</div>
+      <div class="level-step" id="step3">3</div>
+    </div>
+
+    <div class="input-box" id="input-data">
+      <label for="nama">Nama:</label>
+      <input type="text" id="nama" placeholder="Masukkan nama Anda" required>
+
+      <label for="usia">Usia:</label>
+      <input type="number" id="usia" placeholder="Masukkan usia Anda" min="12" max="100" required>
+
+      <label for="gender">Jenis Kelamin:</label>
+      <select id="gender" required>
+        <option value="">-- Pilih --</option>
+        <option value="Laki-laki">Laki-laki</option>
+        <option value="Perempuan">Perempuan</option>
+        <option value="Lainnya">Lainnya</option>
+      </select>
+
+      <button onclick="mulaiTes()">Mulai Tes</button>
+    </div>
+
+    <div class="question-box hidden" id="question-box">
+      <div class="progress-container">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+      <p class="test-info" id="test-info">Tahap 1 - Tes Dasar</p>
+      <div id="question-area">
+        <p id="question-text">Loading...</p>
+        <div class="answer-buttons">
+          <button onclick="jawab('Iya')">Iya</button>
+          <button onclick="jawab('Tidak')">Tidak</button>
+          <button onclick="jawab('Mungkin')">Mungkin</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="result-box" class="hidden">
+      <h3>Hasil Diagnosis NPD:</h3>
+      <p><strong>Nama:</strong> <span id="hasil-nama"></span></p>
+      <p><strong>Usia:</strong> <span id="hasil-usia"></span></p>
+      <p><strong>Jenis Kelamin:</strong> <span id="hasil-gender"></span></p>
+      
+      <div class="result-detail">
+        <div class="result-level" id="diagnosis-level"></div>
+        <p id="diagnosis-desc"></p>
+        <p id="diagnosis-detail"></p>
+        <p id="rekomendasi"></p>
+      </div>
+      
+      
+      <div id="answer-details"></div>
+      
+      <button id="download-btn" onclick="unduhHasil()">Download Hasil Diagnosis</button>
+      <button onclick="resetTes()">Kembali ke Awal</button>
+    </div>
+  </div>
+
+<script>
+  // Tahap 1 - Tes Dasar
+  const basicQuestions = [
+    "Saya merasa bahwa saya lebih baik dari orang lain dalam banyak hal.",
+    "Saya sering merasa bahwa orang lain tidak bisa mencapai tingkat kesuksesan yang saya miliki atau impikan.",
+    "Saya percaya bahwa orang lain sering merasa iri terhadap saya dan apa yang saya miliki."
+  ];
+
+  // Tahap 2 - Tes Lanjutan berdasarkan kategori
+  const advancedQuestions = {
+    rendah: [
+    "Saya merasa bahwa pendapat saya lebih berharga dibanding pendapat orang lain.",
+    "Saya sering membayangkan diri saya memiliki kekuasaan atau posisi yang sanggat tinggi dalam masyarakat.",
+    "Saya merasa penampilan fisik saya sanggat penting dan sering berfantasi tantang memiliki  penampilan yang sempurna."
+    ],
+    sedang: [
+      "Saya memiliki fantasi tentang menjadi sangat terkenal atau memiliki kekayaan luar biasa.",
+      "Saya merasa sulit untuk merasakan apa yang dirasakan orang lain.",
+      "Saya cenderung lebih fokus pada kebutuhan dan keinginan pribadi saya."
+    ],
+    tinggi: [
+      "Saya sering memanipulasi situasi atau orang lain untuk tujuan saya.",
+      "Saya sering merasa cemburu terhadap orang yang lebih sukses.",
+      "Saya sangat tersinggung atau marah saat dikritik."
+    ]
+  };
+
+  // Tahap 3 - Tes Spesifik berdasarkan jenis NPD
+  const specificQuestions = {
+    rendah: [
+      "Saya cenderung meremehkan pencapaian orang lain untuk merasa lebih baik tentang diri saya.",
+      "Saya sering membutuhkan pengakuan dari orang lain untuk merasa puas.",
+      "Saya sulit menerima kritik meskipun itu membangun."
+    ],
+    sedang: [
+      "Saya sering membesar-besarkan pencapaian atau bakat saya kepada orang lain.",
+      "Saya merasa tidak nyaman ketika orang lain menjadi pusat perhatian.",
+      "Saya cenderung memanfaatkan orang lain untuk mencapai tujuan saya."
+    ],
+    tinggi: [
+      "Saya percaya bahwa aturan-aturan biasa tidak berlaku untuk saya.",
+      "Saya sering berbohong atau melebih-lebihkan untuk mendapatkan apa yang saya inginkan.",
+      "Saya hampir tidak pernah merasa bersalah setelah menyakiti atau memanipulasi orang lain."
+    ]
+  };
+
+  // Hasil diagnosis berdasarkan level (1-10)
+  const diagnosisResults = {
+    0: {
+      level: "Tidak ada indikasi NPD",
+      desc: "Tidak terdeteksi kecenderungan Narcissistic Personality Disorder",
+      detail: "Hasil tes menunjukkan bahwa Anda tidak menunjukkan tanda-tanda signifikan dari NPD. Anda memiliki pandangan yang sehat tentang diri sendiri dan hubungan dengan orang lain.",
+      recommendation: "Pertahankan keseimbangan dan kesehatan mental Anda. Tetap menjaga hubungan yang baik dengan orang sekitar."
+    },
+    1: {
+      level: "Level 1 - Kesombongan Ringan",
+      desc: "Indikasi awal kesombongan",
+      detail: "Anda mungkin memiliki pandangan yang sedikit lebih tinggi tentang diri sendiri dibandingkan orang lain, tetapi masih dalam batas normal.",
+      recommendation: "Cobalah untuk lebih memperhatikan perasaan orang lain dan hindari membandingkan diri secara berlebihan."
+    },
+    2: {
+      level: "Level 2-3 - Kesombongan Halus",
+      desc: "Indikasi kesombongan yang lebih jelas",
+      detail: "Anda cenderung melihat diri sendiri lebih baik dari orang lain dalam beberapa aspek, tetapi masih memiliki kesadaran dan kontrol.",
+      recommendation: "Perhatikan pola pikir ini dan cobalah untuk lebih objektif dalam menilai diri sendiri dan orang lain."
+    },
+    3: {
+      level: "Level 4 - NPD Ringan",
+      desc: "Kecenderungan NPD tingkat awal",
+      detail: "Anda menunjukkan beberapa tanda awal NPD dengan pandangan diri yang meningkat dan kebutuhan akan pengakuan.",
+      recommendation: "Pertimbangkan untuk berkonsultasi dengan profesional untuk evaluasi lebih lanjut."
+    },
+    4: {
+      level: "Level 5 - NPD Sedang Awal",
+      desc: "Kecenderungan NPD yang berkembang",
+      detail: "Fantasi tentang kesuksesan besar mulai muncul, bersama dengan kesulitan dalam empati.",
+      recommendation: "Sangat disarankan untuk mencari bantuan profesional untuk memahami dan mengelola gejala ini."
+    },
+    5: {
+      level: "Level 6-7 - NPD Sedang",
+      desc: "Kecenderungan NPD yang signifikan",
+      detail: "Fokus berlebihan pada diri sendiri dan kurangnya empati yang lebih jelas terlihat, mulai mempengaruhi hubungan sosial.",
+      recommendation: "Penting untuk mencari bantuan profesional untuk penanganan yang tepat."
+    },
+    6: {
+      level: "Level 8 - NPD Tinggi",
+      desc: "Kecenderungan NPD yang kuat",
+      detail: "Perilaku manipulatif dan sensitivitas tinggi terhadap kritik mulai muncul, hubungan sosial mulai terganggu.",
+      recommendation: "Segera konsultasikan dengan ahli kesehatan mental untuk evaluasi dan terapi."
+    },
+    7: {
+      level: "Level 9 - NPD Parah",
+      desc: "Kecenderungan NPD yang sangat kuat",
+      detail: "Ego yang sangat besar dengan citra diri yang rapuh, kesulitan besar dalam hubungan interpersonal.",
+      recommendation: "Penting untuk segera mencari bantuan profesional untuk penanganan intensif."
+    },
+    8: {
+      level: "Level 10 - NPD Ekstrem",
+      desc: "Kecenderungan NPD yang sangat parah",
+      detail: "Gangguan kepribadian yang mendalam dengan sedikit atau tanpa introspeksi, hubungan sosial yang rusak.",
+      recommendation: "Diperlukan intervensi profesional segera untuk penanganan dan terapi jangka panjang."
+    }
+  };
+
+  // Variabel state
+  let currentQuestionIndex = 0;
+  let testStage = 1; // 1: Basic, 2: Advanced, 3: Specific
+  let currentCategory = null;
+  let finalLevel = 0;
+  let answers = {
+    basic: [],
+    advanced: [],
+    specific: []
+  };
+  let userData = {};
+
+  function updateProgressBar() {
+    let totalQuestions, currentProgress;
+    
+    if (testStage === 1) {
+      totalQuestions = basicQuestions.length;
+      currentProgress = currentQuestionIndex;
+    } else if (testStage === 2) {
+      totalQuestions = advancedQuestions[currentCategory].length;
+      currentProgress = currentQuestionIndex;
+    } else {
+      totalQuestions = specificQuestions[currentCategory].length;
+      currentProgress = currentQuestionIndex;
+    }
+    
+    const progressPercent = ((currentProgress) / totalQuestions) * 100;
+    document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+  }
+
+  function updateTestInfo() {
+    let infoText = "";
+    if (testStage === 1) {
+      infoText = "Tahap 1 - Tes Dasar (Menentukan Kategori Awal)";
+    } else if (testStage === 2) {
+      infoText = `Tahap 2 - Tes Lanjutan (Kategori: ${currentCategory.toUpperCase()})`;
+    } else {
+      infoText = `Tahap 3 - Tes Spesifik (Level: ${finalLevel})`;
+    }
+    document.getElementById('test-info').textContent = infoText;
+  }
+
+  function updateStepIndicator() {
+    document.getElementById('step1').classList.remove('active', 'completed');
+    document.getElementById('step2').classList.remove('active', 'completed');
+    document.getElementById('step3').classList.remove('active', 'completed');
+    
+    if (testStage === 1) {
+      document.getElementById('step1').classList.add('active');
+    } else if (testStage === 2) {
+      document.getElementById('step1').classList.add('completed');
+      document.getElementById('step2').classList.add('active');
+    } else if (testStage === 3) {
+      document.getElementById('step1').classList.add('completed');
+      document.getElementById('step2').classList.add('completed');
+      document.getElementById('step3').classList.add('active');
+    }
+  }
+
+  function mulaiTes() {
+    const nama = document.getElementById('nama').value.trim();
+    const usia = document.getElementById('usia').value.trim();
+    const gender = document.getElementById('gender').value;
+
+    if(!nama || !usia || !gender) {
+      alert('Mohon lengkapi data diri sebelum mulai tes.');
+      return;
+    }
+
+    // Reset semua state
+    currentQuestionIndex = 0;
+    testStage = 1;
+    currentCategory = null;
+    finalLevel = 0;
+    answers = { basic: [], advanced: [], specific: [] };
+    userData = { nama, usia, gender };
+
+    document.getElementById('input-data').classList.add('hidden');
+    document.getElementById('result-box').classList.add('hidden');
+    document.getElementById('question-box').classList.remove('hidden');
+    
+    updateTestInfo();
+    updateStepIndicator();
+    tampilkanPertanyaan();
+  }
+
+  function tampilkanPertanyaan() {
+    updateProgressBar();
+    
+    let questionText = "Tes selesai.";
+    if (testStage === 1 && currentQuestionIndex < basicQuestions.length) {
+      questionText = basicQuestions[currentQuestionIndex];
+    } else if (testStage === 2 && currentQuestionIndex < advancedQuestions[currentCategory].length) {
+      questionText = advancedQuestions[currentCategory][currentQuestionIndex];
+    } else if (testStage === 3 && currentQuestionIndex < specificQuestions[currentCategory].length) {
+      questionText = specificQuestions[currentCategory][currentQuestionIndex];
+    }
+    
+    document.getElementById('question-text').textContent = questionText;
+  }
+
+  function jawab(jawaban) {
+    const nilai = jawaban === 'Iya' ? 3 : jawaban === 'Mungkin' ? 2 : 1;
+    
+    // Simpan jawaban
+    if (testStage === 1) {
+      answers.basic.push({
+        question: basicQuestions[currentQuestionIndex],
+        answer: jawaban,
+        score: nilai
+      });
+    } else if (testStage === 2) {
+      answers.advanced.push({
+        question: advancedQuestions[currentCategory][currentQuestionIndex],
+        answer: jawaban,
+        score: nilai
+      });
+    } else {
+      answers.specific.push({
+        question: specificQuestions[currentCategory][currentQuestionIndex],
+        answer: jawaban,
+        score: nilai
+      });
+    }
+    
+    currentQuestionIndex++;
+    
+    // Cek apakah tes tahap ini sudah selesai
+    if (testStage === 1 && currentQuestionIndex >= basicQuestions.length) {
+      selesaikanTahap1();
+    } else if (testStage === 2 && currentQuestionIndex >= advancedQuestions[currentCategory].length) {
+      selesaikanTahap2();
+    } else if (testStage === 3 && currentQuestionIndex >= specificQuestions[currentCategory].length) {
+      selesaikanTahap3();
+    } else {
+      tampilkanPertanyaan();
+    }
+  }
+
+  function selesaikanTahap1() {
+    // Hitung skor dasar
+    const totalScore = answers.basic.reduce((sum, answer) => sum + answer.score, 0);
+    
+    // Tentukan kategori
+    if (totalScore <= 6) {
+      currentCategory = 'rendah';
+      finalLevel = 0; // Akan ditentukan di tahap 2
+    } else if (totalScore <= 8) {
+      currentCategory = 'sedang';
+      finalLevel = 4; // Level dasar untuk sedang
+    } else {
+      currentCategory = 'tinggi';
+      finalLevel = 7; // Level dasar untuk tinggi
+    }
+    
+    // Jika kategori rendah dan skor sangat rendah, langsung ke hasil tanpa tahap 2
+    if (currentCategory === 'rendah' && totalScore <= 3) {
+      finalLevel = 0;
+      tampilkanHasil();
+      return;
+    }
+    
+    // Lanjut ke tahap 2
+    testStage = 2;
+    currentQuestionIndex = 0;
+    updateTestInfo();
+    updateStepIndicator();
+    tampilkanPertanyaan();
+  }
+
+  function selesaikanTahap2() {
+    // Hitung jumlah jawaban "Iya" untuk tahap 2
+    const yaCount = answers.advanced.filter(a => a.answer === 'Iya').length;
+    
+    // Tentukan level berdasarkan kategori
+    if (currentCategory === 'rendah') {
+      if (yaCount === 1) finalLevel = 1;
+      else if (yaCount === 2) finalLevel = 2 + Math.floor(Math.random() * 2); // Level 2-3
+      else if (yaCount === 3) finalLevel = 4;
+    } else if (currentCategory === 'sedang') {
+      if (yaCount === 1) finalLevel = 5;
+      else if (yaCount === 2) finalLevel = 6;
+      else if (yaCount === 3) finalLevel = 7;
+    } else { // tinggi
+      if (yaCount === 2) finalLevel = 8;
+      else if (yaCount === 3) {
+        // Cek intensitas jawaban
+        const intenseCount = answers.advanced.filter(a => a.score === 3).length;
+        if (intenseCount >= 2) finalLevel = 9;
+        else finalLevel = 8;
+      }
+    }
+    
+    // Lanjut ke tahap 3 untuk semua kecuali level 0
+    if (finalLevel > 0) {
+      testStage = 3;
+      currentQuestionIndex = 0;
+      updateTestInfo();
+      updateStepIndicator();
+      tampilkanPertanyaan();
+    } else {
+      tampilkanHasil();
+    }
+  }
+
+  function selesaikanTahap3() {
+    // Hitung skor tahap 3 untuk penyesuaian level akhir
+    const specificScore = answers.specific.reduce((sum, answer) => sum + answer.score, 0);
+    
+    // Sesuaikan level berdasarkan skor tahap 3
+    if (currentCategory === 'rendah') {
+      if (specificScore >= 7) finalLevel = Math.min(finalLevel + 1, 4);
+      else if (specificScore <= 4) finalLevel = Math.max(finalLevel - 1, 1);
+    } else if (currentCategory === 'sedang') {
+      if (specificScore >= 8) finalLevel = Math.min(finalLevel + 1, 7);
+      else if (specificScore <= 5) finalLevel = Math.max(finalLevel - 1, 5);
+    } else { // tinggi
+      if (specificScore >= 9) finalLevel = 10;
+      else if (specificScore <= 6 && finalLevel === 9) finalLevel = 8;
+    }
+    
+    tampilkanHasil();
+  }
+
+  function tampilkanHasil() {
+    document.getElementById('question-box').classList.add('hidden');
+    document.getElementById('result-box').classList.remove('hidden');
+    
+    // Tampilkan data user
+    document.getElementById('hasil-nama').textContent = userData.nama;
+    document.getElementById('hasil-usia').textContent = userData.usia;
+    document.getElementById('hasil-gender').textContent = userData.gender;
+    
+    // Tentukan hasil diagnosis
+    let resultKey = finalLevel;
+    if (finalLevel >= 9) resultKey = 8; // Gabung level 9-10 ke key 8
+    else if (finalLevel >= 6) resultKey = 6; // Gabung level 6-7 ke key 6
+    else if (finalLevel >= 2) resultKey = 2; // Gabung level 2-3 ke key 2
+    
+    const result = diagnosisResults[resultKey];
+    
+    document.getElementById('diagnosis-level').textContent = result.level;
+    document.getElementById('diagnosis-desc').textContent = result.desc;
+    document.getElementById('diagnosis-detail').textContent = result.detail;
+    document.getElementById('rekomendasi').textContent = result.recommendation;
+    
+    // Tampilkan detail jawaban
+    let answerDetails = "<h3>Detail Jawaban:</h3>";
+    
+    // Tahap 1
+    answerDetails += "<h4>Tahap 1 - Tes Dasar:</h4>";
+    answers.basic.forEach((ans, idx) => {
+      answerDetails += `<p><strong>${idx + 1}. ${ans.question}</strong><br>Jawaban: ${ans.answer} (Skor: ${ans.score})</p>`;
+    });
+    
+    // Tahap 2 jika ada
+    if (answers.advanced.length > 0) {
+      answerDetails += "<h4>Tahap 2 - Tes Lanjutan:</h4>";
+      answers.advanced.forEach((ans, idx) => {
+        answerDetails += `<p><strong>${idx + 1}. ${ans.question}</strong><br>Jawaban: ${ans.answer} (Skor: ${ans.score})</p>`;
+      });
+    }
+    
+    // Tahap 3 jika ada
+    if (answers.specific.length > 0) {
+      answerDetails += "<h4>Tahap 3 - Tes Spesifik:</h4>";
+      answers.specific.forEach((ans, idx) => {
+        answerDetails += `<p><strong>${idx + 1}. ${ans.question}</strong><br>Jawaban: ${ans.answer} (Skor: ${ans.score})</p>`;
+      });
+    }
+    
+    document.getElementById('answer-details').innerHTML = answerDetails;
+  }
+
+  function unduhHasil() {
+    let isi = `Hasil Diagnosa NPD (3 Tahap)\n`;
+    isi += `Nama: ${userData.nama}\nUsia: ${userData.usia}\nJenis Kelamin: ${userData.gender}\n\n`;
+    
+    // Hasil diagnosis
+    let resultKey = finalLevel;
+    if (finalLevel >= 9) resultKey = 8;
+    else if (finalLevel >= 6) resultKey = 6;
+    else if (finalLevel >= 2) resultKey = 2;
+    
+    const result = diagnosisResults[resultKey];
+    
+    isi += `=== HASIL DIAGNOSA ===\n`;
+    isi += `Level: ${result.level}\n`;
+    isi += `Deskripsi: ${result.desc}\n`;
+    isi += `Detail: ${result.detail}\n`;
+    isi += `Rekomendasi: ${result.recommendation}\n\n`;
+    
+    // Detail jawaban
+    isi += `=== DETAIL JAWABAN ===\n`;
+    
+    // Tahap 1
+    isi += `Tahap 1 - Tes Dasar:\n`;
+    answers.basic.forEach((ans, idx) => {
+      isi += `${idx + 1}. ${ans.question}\n   Jawaban: ${ans.answer} (Skor: ${ans.score})\n`;
+    });
+    isi += `\n`;
+    
+    // Tahap 2 jika ada
+    if (answers.advanced.length > 0) {
+      isi += `Tahap 2 - Tes Lanjutan:\n`;
+      answers.advanced.forEach((ans, idx) => {
+        isi += `${idx + 1}. ${ans.question}\n   Jawaban: ${ans.answer} (Skor: ${ans.score})\n`;
+      });
+      isi += `\n`;
+    }
+    
+    // Tahap 3 jika ada
+    if (answers.specific.length > 0) {
+      isi += `Tahap 3 - Tes Spesifik:\n`;
+      answers.specific.forEach((ans, idx) => {
+        isi += `${idx + 1}. ${ans.question}\n   Jawaban: ${ans.answer} (Skor: ${ans.score})\n`;
+      });
+      isi += `\n`;
+    }
+    
+    const blob = new Blob([isi], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Hasil_NPD_${userData.nama.replaceAll(" ", "_")}.txt`;
+    a.click();
+  }
+
+  function resetTes() {
+    document.getElementById('result-box').classList.add('hidden');
+    document.getElementById('input-data').classList.remove('hidden');
+    document.getElementById('nama').value = '';
+    document.getElementById('usia').value = '';
+    document.getElementById('gender').value = '';
+  }
+</script>
+</body>
+</html>
